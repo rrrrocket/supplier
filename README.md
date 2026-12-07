@@ -49,6 +49,21 @@
 服务默认仅监听服务器的 `127.0.0.1:6790`，由 Nginx 反向代理。可在 `.env` 中修改 `APP_PORT`、`APP_URL`、`ALLOWED_HOSTS` 和 `BIND_ADDRESS`。
 PostgreSQL 在 Compose 内部统一监听 `6432`，生产与测试配置一致。
 
+如果构建时 pip 报 `No matching distribution found` 或下载超时，先检查包索引的网络连通性。构建默认使用官方 PyPI，单次网络超时 120 秒、重试 10 次。国内服务器可在 `.env` 中添加或修改：
+
+```dotenv
+PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
+```
+
+也可以临时指定镜像源重新构建，再启动服务：
+
+```bash
+PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple docker compose build app
+docker compose up -d --wait
+```
+
+镜像源地址应以 HTTPS 开头，保留末尾的 `/simple`。配置参考[清华 PyPI 镜像帮助](https://mirrors.tuna.tsinghua.edu.cn/help/pypi/)。
+
 访问地址：
 
 - 首页：`http://127.0.0.1:6790`
