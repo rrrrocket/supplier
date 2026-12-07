@@ -836,3 +836,34 @@ test("exclude all conflicts removes every duplicate across sheets and filters", 
   assert.equal(ImportWorkbook.canImport(rows), true);
   assert.equal(ImportWorkbook.excludeConflictRows(state), 0);
 });
+
+test("bulk conflict button excludes off-page rows and clears stale warnings", () => {
+  const app = loadImportApp(() => Promise.reject(new Error("API should not be called")));
+  app.context.inspection = inspection("conflicts.xlsx");
+  app.context.result = {
+    file_name: "conflicts.xlsx", total_rows: 61, mapping: [], defaults: {},
+    warnings: ["检测到 1 组重复供应商 SKU", "保留此提示"],
+    preview_rows: Array.from({ length: 61 }, (_, index) => ({
+      source_sheet: index < 50 ? "Sheet1" : "Sheet2", source_row: index + 2,
+      values: { product_name: "商品", brand: "TEST", category: "模型", price: "10",
+        supplier_sku: index === 0 || index === 60 ? "DUP" : `SKU-${index}` }, errors: [],
+    })),
+  };
+  app.evaluate(`
+    state.importWorkbook = ImportWorkbook.createWorkbookState(inspection);
+    renderImportPreview(result, true);
+    state.importWorkbook.sheetFilter = "Sheet1";
+    state.importWorkbook.page = 2;
+    bindEvents();
+  `);
+  app.element("#exclude-conflict-rows").listeners.get("click")[0]();
+  assert.equal(app.evaluate("state.importWorkbook.rows.filter((row) => !row.included).length"), 2);
+  assert.equal(app.evaluate("state.importWorkbook.rows[60].included"), false);
+  assert.equal(app.evaluate("state.importWorkbook.page"), 1);
+  assert.match(app.element("#import-preview-count").textContent, /保留 59 行.*冲突 0 组/);
+  assert.doesNotMatch(app.element("#import-preview-warnings").innerHTML, /重复供应商 SKU/);
+  assert.match(app.element("#import-preview-warnings").innerHTML, /保留此提示/);
+  assert.equal(app.element("#exclude-conflict-rows").disabled, true);
+  assert.equal(app.element("#confirm-import").disabled, false);
+  assert.match(app.toasts[0][0], /已排除 2 行冲突数据/);
+});

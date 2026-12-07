@@ -992,7 +992,12 @@ function filteredImportRows() {
 }
 
 function renderImportWarnings(workbook, correctionCount) {
-  const warnings = [...(workbook.previewWarnings || [])];
+  const warnings = (workbook.previewWarnings || []).filter(
+    (warning) => !/^检测到 \d+ 组重复供应商 SKU$/.test(warning),
+  );
+  const conflicts = new Set(workbook.rows.filter((row) => row.included)
+    .map((row) => row.conflict_group).filter(Boolean));
+  if (conflicts.size) warnings.unshift(`检测到 ${conflicts.size} 组重复供应商 SKU`);
   if (correctionCount) warnings.unshift(`检测到 ${correctionCount} 行数据需要修正`);
   document.querySelector("#import-preview-warnings").innerHTML = warnings.length
     ? `<div class="import-warning">${warnings.map(Matrix.escapeHtml).join("；")}</div>`
@@ -1414,9 +1419,10 @@ function bindEvents() {
   });
   document.querySelector("#exclude-conflict-rows").addEventListener("click", () => {
     if (!state.importWorkbook) return;
-    ImportWorkbook.excludeConflictRows(state.importWorkbook);
+    const excluded = ImportWorkbook.excludeConflictRows(state.importWorkbook);
     state.importWorkbook.page = 1;
     renderImportRows();
+    Matrix.toast(`已排除 ${excluded} 行冲突数据`);
   });
   document.querySelector("#restore-correction-rows").addEventListener("click", () => {
     if (!state.importWorkbook) return;
