@@ -22,6 +22,7 @@ from app.models.entities import (
     Product,
     ProductStatus,
     SupplierOffer,
+    SupplierSku,
 )
 from app.services.events import record_event
 from app.services.catalog import ensure_supplier_sku, resolve_import_brand
@@ -530,6 +531,14 @@ def _process_product_offer_rows(
             lead_time_days = _to_int(row["lead_time_days"], 3, "交期")
             brand = resolve_import_brand(db, user.organization_id, row["brand"])
             model = row["model"] or None
+            # Imports replace the existing entry for this supplier/brand/SKU.
+            existing_sku = db.scalar(
+                select(SupplierSku).where(
+                    SupplierSku.supplier_id == user.organization_id,
+                    SupplierSku.brand_id == brand.id,
+                    SupplierSku.supplier_sku_code == row["supplier_sku"],
+                )
+            )
             product = db.scalar(
                 select(Product).where(
                     Product.created_by_organization_id == user.organization_id,
@@ -538,6 +547,11 @@ def _process_product_offer_rows(
                     Product.model == model,
                 )
             )
+            if existing_sku is not None:
+                product = db.get(Product, existing_sku.product_id)
+                product.name = row["product_name"]
+                product.model = model
+                product.category = row["category"]
             if product is None:
                 product = Product(
                     created_by_organization_id=user.organization_id,
@@ -555,7 +569,7 @@ def _process_product_offer_rows(
                 supplier_id=user.organization_id,
                 brand_id=brand.id,
                 product_id=product.id,
-                variant_id=None,
+                variant_id=existing_sku.variant_id if existing_sku is not None else None,
                 supplier_sku_code=row["supplier_sku"],
             )
             offer = db.scalar(

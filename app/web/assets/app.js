@@ -1015,6 +1015,7 @@ function updateImportControls() {
   document.querySelector("#import-preview-count").textContent = `目标列表 ${workbook.rows.length} 行 · 保留 ${included.length} 行 · 需修正 ${corrections} 行 · 冲突 ${conflicts.size} 组`;
   renderImportWarnings(workbook, corrections);
   document.querySelector("#exclude-correction-rows").disabled = corrections === 0;
+  document.querySelector("#exclude-conflict-rows").disabled = conflicts.size === 0;
   document.querySelector("#restore-correction-rows").classList.toggle("hidden", !canRestoreCorrections);
   document.querySelector("#confirm-import").disabled = !ImportWorkbook.canImport(workbook.rows);
   renderPagination("import", filtered.length, workbook.page, workbook.pageSize, (page, pageSize) => { workbook.page = page; workbook.pageSize = pageSize; renderImportRows(); });
@@ -1408,6 +1409,12 @@ function bindEvents() {
   document.querySelector("#exclude-correction-rows").addEventListener("click", () => {
     if (!state.importWorkbook) return;
     ImportWorkbook.excludeCorrectionRows(state.importWorkbook);
+    state.importWorkbook.page = 1;
+    renderImportRows();
+  });
+  document.querySelector("#exclude-conflict-rows").addEventListener("click", () => {
+    if (!state.importWorkbook) return;
+    ImportWorkbook.excludeConflictRows(state.importWorkbook);
     state.importWorkbook.page = 1;
     renderImportRows();
   });

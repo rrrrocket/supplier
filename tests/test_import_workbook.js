@@ -823,3 +823,16 @@ test("an invalid file B immediately invalidates a pending scan for file A", asyn
   assert.equal(app.toasts.length, 1);
   assert.equal(app.toasts[0][0], "文件格式错误");
 });
+
+test("exclude all conflicts removes every duplicate across sheets and filters", () => {
+  const ImportWorkbook = loadImportWorkbook();
+  const values = { product_name: "商品", brand: "TEST", category: "模型", price: "10" };
+  const rows = ["DUP", "DUP", "OTHER", "OTHER", "OK"].map((sku, index) => ({
+    included: true, source_sheet: `Sheet${index}`, values: { ...values, supplier_sku: sku },
+  }));
+  const state = { rows, sheetFilter: "Sheet0", page: 2 };
+  assert.equal(ImportWorkbook.excludeConflictRows(state), 4);
+  assert.deepEqual(rows.map((row) => row.included), [false, false, false, false, true]);
+  assert.equal(ImportWorkbook.canImport(rows), true);
+  assert.equal(ImportWorkbook.excludeConflictRows(state), 0);
+});

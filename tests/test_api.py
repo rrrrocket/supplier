@@ -1584,6 +1584,8 @@ def test_reimporting_supplier_sku_code_reuses_stable_id(
     first_offer = authenticated_client.get("/api/offers", params={"q": sku}).json()[0]
 
     row["values"]["price"] = "12.50"
+    row["values"]["product_name"] = f"更新商品-{suffix}"
+    row["values"]["model"] = "UPDATED-MODEL"
     second = authenticated_client.post(
         "/api/imports/product-offers",
         data={"rows_json": json.dumps([row], ensure_ascii=False)},
@@ -1592,6 +1594,9 @@ def test_reimporting_supplier_sku_code_reuses_stable_id(
     assert second.status_code == 201
     second_offer = authenticated_client.get("/api/offers", params={"q": sku}).json()[0]
 
+    assert second.json()["success_rows"] == 1
+    assert second_offer["id"] == first_offer["id"]
+    assert second_offer["product_id"] == first_offer["product_id"]
     assert second_offer["supplier_sku_id"] == first_offer["supplier_sku_id"]
     assert second_offer["supplier_sku_code"] == sku
     assert second_offer["price"] == "12.5000"

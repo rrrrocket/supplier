@@ -65,6 +65,14 @@
     return excluded.length;
   }
 
+  function excludeConflictRows(state) {
+    resolveRows(state.rows || []);
+    const excluded = (state.rows || []).filter((row) => row.included && row.conflict_group);
+    excluded.forEach((row) => { row.included = false; });
+    resolveRows(state.rows || []);
+    return excluded.length;
+  }
+
   function restoreExcludedCorrections(state) {
     const currentRows = new Set(state.rows || []);
     let restored = 0;
@@ -186,6 +194,7 @@
     needsCorrection,
     correctionCount,
     excludeCorrectionRows,
+    excludeConflictRows,
     restoreExcludedCorrections,
     pageRows,
     canImport,
