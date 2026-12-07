@@ -3,9 +3,11 @@ FROM python:3.13-slim AS base
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
+ARG PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
+
 WORKDIR /app
 COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+RUN python -m pip install --no-cache-dir --index-url "$PIP_INDEX_URL" -r requirements.txt
 COPY alembic.ini pyproject.toml ./
 COPY app ./app
 COPY migrations ./migrations
@@ -13,7 +15,7 @@ COPY migrations ./migrations
 FROM base AS test
 
 COPY requirements-dev.txt ./
-RUN pip install --no-cache-dir -r requirements-dev.txt
+RUN python -m pip install --no-cache-dir --index-url "$PIP_INDEX_URL" -r requirements-dev.txt
 COPY docker-compose.yml ./
 COPY docker-compose.test.yml start.sh ./
 COPY deploy/nginx-supplier.conf ./deploy/nginx-supplier.conf

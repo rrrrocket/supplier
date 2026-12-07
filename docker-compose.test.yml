@@ -19,6 +19,8 @@ services:
     build:
       context: .
       target: test
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}
     depends_on:
       test-db:
         condition: service_healthy

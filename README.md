@@ -49,6 +49,8 @@
 服务默认仅监听服务器的 `127.0.0.1:6790`，由 Nginx 反向代理。可在 `.env` 中修改 `APP_PORT`、`APP_URL`、`ALLOWED_HOSTS` 和 `BIND_ADDRESS`。
 PostgreSQL 在 Compose 内部统一监听 `6432`，生产与测试配置一致。
 
+Docker 构建默认从清华 PyPI 镜像下载 Python 依赖。可在 `.env` 中设置 `PIP_INDEX_URL` 覆盖；使用官方源时设为 `https://pypi.org/simple`。
+
 访问地址：
 
 - 首页：`http://127.0.0.1:6790`
